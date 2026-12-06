@@ -1,0 +1,9 @@
+# Install in a compatible GPU environment (recommended: Google Colab).
+# Install PyTorch using the official selector for your CUDA/runtime first if needed.
+torch>=2.3
+transformers>=4.45,<5
+datasets>=3,<5
+peft>=0.13,<1
+accelerate>=1,<2
+safetensors>=0.4
+scikit-learn>=1.5,<2

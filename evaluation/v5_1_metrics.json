@@ -1,0 +1,23 @@
+{
+  "model_version": "triage-lora-v5.1",
+  "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "test_records": 240,
+  "schema_validity": 1.0,
+  "category_accuracy": 1.0,
+  "severity_accuracy": 0.9667,
+  "affected_component_exact_accuracy": 1.0,
+  "training_epochs": 3,
+  "training_examples": 1920,
+  "validation_examples": 240,
+  "training_loss_by_epoch": [
+    0.066655,
+    0.04817,
+    0.033379
+  ],
+  "validation_loss_by_epoch": [
+    0.063647,
+    0.049376,
+    0.036808
+  ],
+  "evaluation_note": "Metrics are from a generated held-out test split. They do not establish performance on real-world production tickets."
+}
