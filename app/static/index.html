@@ -1,0 +1,836 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AI Incident Triage | Domain-Specific LLM Platform</title>
+
+<style>
+:root {
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: #e8edf7;
+  background: #0b1020;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+header {
+  padding: 22px 7%;
+  border-bottom: 1px solid #27314a;
+  background: #10182b;
+}
+
+.brand {
+  font-size: 21px;
+  font-weight: 750;
+}
+
+.brand span {
+  color: #76a7ff;
+}
+
+header p {
+  color: #aab6cc;
+  margin: 7px 0 0;
+  font-size: 13px;
+}
+
+main {
+  max-width: 1050px;
+  margin: 38px auto;
+  padding: 0 20px;
+}
+
+h1 {
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+
+h2 {
+  margin-top: 0;
+}
+
+.sub {
+  color: #aab6cc;
+  margin-top: 0;
+  line-height: 1.6;
+}
+
+.notice {
+  background: #302817;
+  border: 1px solid #80632a;
+  color: #f6d58b;
+  padding: 13px 16px;
+  border-radius: 10px;
+  margin: 22px 0;
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+.notice.mock {
+  background: #302817;
+  border-color: #80632a;
+  color: #f6d58b;
+}
+
+.notice.real {
+  background: #102b25;
+  border-color: #286a52;
+  color: #8ce0b0;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin: 22px 0;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-weight: 650;
+  font-size: 14px;
+  transition: opacity .2s, background .2s;
+}
+
+button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.tab {
+  background: #1b2740;
+  color: #c8d5eb;
+}
+
+.tab.active,
+.primary {
+  background: #3978ed;
+  color: white;
+}
+
+.tab:hover,
+.primary:hover {
+  opacity: .88;
+}
+
+.panel {
+  background: #121b30;
+  border: 1px solid #293651;
+  border-radius: 14px;
+  padding: 24px;
+}
+
+label {
+  display: block;
+  margin: 18px 0 8px;
+  font-weight: 650;
+  font-size: 14px;
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 13px;
+  border-radius: 8px;
+  border: 1px solid #34435f;
+  background: #0c1425;
+  color: white;
+  font: inherit;
+  outline: none;
+}
+
+input:focus,
+textarea:focus {
+  border-color: #5791ff;
+  box-shadow: 0 0 0 2px #3978ed33;
+}
+
+textarea {
+  min-height: 145px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.primary {
+  margin-top: 18px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#message {
+  margin-top: 17px;
+  color: #aab6cc;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.error {
+  color: #ff9696 !important;
+}
+
+.good {
+  color: #8ce0b0 !important;
+}
+
+/* Results container */
+#results {
+  display: none;
+  margin-top: 25px;
+}
+
+/* Individual prediction card */
+.result-card {
+  display: block;
+  margin-bottom: 18px;
+  padding: 22px;
+  border: 1px solid #34435f;
+  border-radius: 12px;
+  background: #0d1729;
+}
+
+.result-card h2 {
+  margin: 0 0 18px;
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.metric {
+  padding: 15px;
+  background: #18243b;
+  border-radius: 9px;
+  min-width: 0;
+}
+
+.metric small {
+  color: #9eacc4;
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.metric strong {
+  display: block;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.severity {
+  display: inline-block;
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 12px !important;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+
+.severity-critical {
+  background: #59232b;
+  color: #ff9aa5;
+}
+
+.severity-high {
+  background: #56351d;
+  color: #ffc28b;
+}
+
+.severity-medium {
+  background: #51451c;
+  color: #f5df83;
+}
+
+.severity-low {
+  background: #183e34;
+  color: #8ce0b0;
+}
+
+.summary {
+  margin: 18px 0 0;
+  line-height: 1.7;
+  color: #d5deed;
+  overflow-wrap: anywhere;
+}
+
+.result-footer {
+  color: #8d9bb4;
+  font-size: 12px;
+  margin-top: 15px;
+}
+
+footer {
+  color: #7888a5;
+  text-align: center;
+  padding: 35px 15px;
+  font-size: 13px;
+}
+
+@media(max-width: 600px) {
+  h1 {
+    font-size: 24px;
+  }
+
+  .result-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    padding: 17px;
+  }
+
+  .tabs {
+    gap: 7px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 11px 8px;
+  }
+
+  header {
+    padding: 19px 5%;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">AI <span>Incident Triage</span></div>
+  <p>Domain-Specific LLM Fine-Tuning & Inference Platform</p>
+</header>
+
+<main>
+
+  <h1>Support Ticket Intelligence</h1>
+
+  <p class="sub">
+    Analyze technical incidents and generate structured triage predictions
+    using a domain-specific AI inference platform.
+  </p>
+
+  <div class="notice" id="backendNotice">
+    Checking inference backend...
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="singleTab"
+      onclick="setMode('single')">
+      Single ticket
+    </button>
+
+    <button class="tab" id="batchTab"
+      onclick="setMode('batch')">
+      Batch analysis
+    </button>
+  </div>
+
+  <!-- Single ticket -->
+  <section class="panel" id="singlePanel">
+
+    <h2>Analyze an incident</h2>
+
+    <label for="ticketId">Ticket ID</label>
+
+    <input
+      id="ticketId"
+      value="DEMO-001"
+      maxlength="80"
+      placeholder="Enter ticket ID"
+    >
+
+    <label for="ticketText">Incident description</label>
+
+    <textarea
+      id="ticketText"
+      placeholder="Describe the technical issue..."
+    >PostgreSQL database connection pool exhausted, causing payment requests to fail. The payment service cannot establish new database connections.</textarea>
+
+    <button
+      class="primary"
+      id="analyzeButton"
+      onclick="analyzeSingle()"
+    >
+      Analyze ticket
+    </button>
+
+  </section>
+
+  <!-- Batch analysis -->
+  <section class="panel hidden" id="batchPanel">
+
+    <h2>Analyze multiple incidents</h2>
+
+    <p class="sub">
+      Enter one incident per line. Each line becomes a separate ticket.
+      Maximum 20 tickets per request.
+    </p>
+
+    <label for="batchText">Incident descriptions</label>
+
+    <textarea id="batchText">PostgreSQL connection pool exhausted and payment transactions are failing.
+React dashboard crashes with a JavaScript rendering exception.
+API requests are failing because authentication tokens are being rejected.</textarea>
+
+    <button
+      class="primary"
+      id="batchButton"
+      onclick="analyzeBatch()"
+    >
+      Analyze tickets
+    </button>
+
+  </section>
+
+  <div id="message" role="status" aria-live="polite"></div>
+
+  <!-- Prediction results -->
+  <section id="results" aria-live="polite"></section>
+
+</main>
+
+<footer>
+  AI Incident Triage Platform · API-powered demonstration
+</footer>
+
+<script>
+
+const $ = id => document.getElementById(id);
+let activeBackend = "unknown";
+
+
+/* Switch between single and batch modes */
+
+function setMode(mode) {
+
+  const single = mode === "single";
+
+  $("singlePanel").classList.toggle("hidden", !single);
+
+  $("batchPanel").classList.toggle("hidden", single);
+
+  $("singleTab").classList.toggle("active", single);
+
+  $("batchTab").classList.toggle("active", !single);
+
+  $("results").style.display = "none";
+
+  $("results").innerHTML = "";
+
+  $("message").textContent = "";
+
+}
+
+
+/* Status messages */
+
+function showMessage(message, isError = false) {
+
+  $("message").textContent = message;
+
+  $("message").className = isError ? "error" : "";
+
+}
+
+
+/* Safely render API values */
+
+function escapeHTML(value) {
+
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+
+  })[char]);
+
+}
+
+
+/* Severity styling */
+
+function severityClass(severity) {
+
+  const value = String(severity || "").toLowerCase();
+
+  const allowed = ["critical", "high", "medium", "low"];
+
+  return allowed.includes(value)
+    ? `severity-${value}`
+    : "";
+
+}
+
+
+/* Render an individual prediction */
+
+function renderResult(item) {
+
+  const p = item.prediction || {};
+
+  const severity = String(p.severity || "unknown").toLowerCase();
+
+  return `
+
+    <article class="result-card">
+
+      <h2>
+        Ticket: ${escapeHTML(item.ticket_id)}
+      </h2>
+
+      <div class="result-grid">
+
+        <div class="metric">
+          <small>Category</small>
+          <strong>${escapeHTML(p.category || "N/A")}</strong>
+        </div>
+
+        <div class="metric">
+          <small>Severity</small>
+          <strong>
+            <span class="severity ${severityClass(severity)}">
+              ${escapeHTML(p.severity || "N/A")}
+            </span>
+          </strong>
+        </div>
+
+        <div class="metric">
+          <small>Affected component</small>
+          <strong>${escapeHTML(p.affected_component || "N/A")}</strong>
+        </div>
+
+        <div class="metric">
+          <small>Model version</small>
+          <strong>${activeBackend === "mock"
+  ? "Mock inference (demo)"
+  : escapeHTML(item.model_version || "N/A")}</strong>
+        </div>
+
+        <div class="metric">
+          <small>Inference latency</small>
+          <strong>${escapeHTML(item.latency_ms ?? "N/A")} ms</strong>
+        </div>
+
+      </div>
+
+      <p class="summary">
+        <strong>Summary:</strong>
+        ${escapeHTML(p.summary || "No summary available.")}
+      </p>
+
+      <div class="result-footer">
+        Prediction generated by the configured inference backend.
+      </div>
+
+    </article>
+
+  `;
+
+}
+
+
+/* Display all predictions */
+
+function displayResults(items) {
+
+  if (!Array.isArray(items) || items.length === 0) {
+
+    throw new Error("The API returned no prediction results.");
+
+  }
+
+  $("results").innerHTML = items.map(renderResult).join("");
+
+  $("results").style.display = "block";
+
+  $("results").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+
+}
+
+
+/* API request helper */
+
+async function apiRequest(path, payload) {
+
+  const response = await fetch(path, {
+
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/json"
+    },
+
+    body: JSON.stringify(payload)
+
+  });
+
+  const contentType = response.headers.get("content-type") || "";
+
+  let data;
+
+  if (contentType.includes("application/json")) {
+
+    data = await response.json();
+
+  } else {
+
+    throw new Error(`Unexpected API response: HTTP ${response.status}`);
+
+  }
+
+  if (!response.ok) {
+
+    const detail = data.detail;
+
+    throw new Error(
+      typeof detail === "string"
+        ? detail
+        : JSON.stringify(detail || `HTTP ${response.status}`)
+    );
+
+  }
+
+  return data;
+
+}
+
+
+/* Single-ticket prediction */
+
+async function analyzeSingle() {
+
+  const text = $("ticketText").value.trim();
+
+  const ticketId = $("ticketId").value.trim() || "DEMO-001";
+
+  if (!text) {
+
+    return showMessage(
+      "Please enter an incident description.",
+      true
+    );
+
+  }
+
+  const button = $("analyzeButton");
+
+  button.disabled = true;
+
+  button.textContent = "Analyzing...";
+
+  $("results").style.display = "none";
+
+  $("results").innerHTML = "";
+
+  showMessage("Sending ticket to the inference API...");
+
+  try {
+
+    const result = await apiRequest("/predict", {
+
+      ticket_id: ticketId,
+
+      text: text
+
+    });
+
+    displayResults([result]);
+
+    showMessage("Ticket analyzed successfully.");
+
+    $("message").className = "good";
+
+  } catch (error) {
+
+    showMessage(
+      `Inference failed: ${error.message}`,
+      true
+    );
+
+  } finally {
+
+    button.disabled = false;
+
+    button.textContent = "Analyze ticket";
+
+  }
+
+}
+
+
+/* Batch prediction */
+
+async function analyzeBatch() {
+
+  const descriptions = $("batchText").value
+
+    .split("\n")
+
+    .map(line => line.trim())
+
+    .filter(Boolean);
+
+  if (descriptions.length === 0) {
+
+    return showMessage(
+      "Please enter at least one incident.",
+      true
+    );
+
+  }
+
+  if (descriptions.length > 20) {
+
+    return showMessage(
+      "Maximum 20 tickets per batch.",
+      true
+    );
+
+  }
+
+  const button = $("batchButton");
+
+  button.disabled = true;
+
+  button.textContent = "Analyzing batch...";
+
+  $("results").style.display = "none";
+
+  $("results").innerHTML = "";
+
+  showMessage(
+    `Processing ${descriptions.length} tickets...`
+  );
+
+  try {
+
+    const result = await apiRequest("/predict/batch", {
+
+      items: descriptions.map((text, index) => ({
+
+        ticket_id: `BATCH-${String(index + 1).padStart(3, "0")}`,
+
+        text: text
+
+      }))
+
+    });
+
+    displayResults(result);
+
+    showMessage(
+      `${result.length} tickets processed successfully.`
+    );
+
+    $("message").className = "good";
+
+  } catch (error) {
+
+    showMessage(
+      `Batch inference failed: ${error.message}`,
+      true
+    );
+
+  } finally {
+
+    button.disabled = false;
+
+    button.textContent = "Analyze tickets";
+
+  }
+
+}
+
+
+/* Identify the actual active backend */
+
+async function loadBackendInfo() {
+
+  const notice = $("backendNotice");
+
+  try {
+
+    const response = await fetch("/model-info");
+
+    if (!response.ok) {
+
+      throw new Error("Model information unavailable.");
+
+    }
+
+    const info = await response.json();
+
+    const backend = String(info.backend || "unknown").toLowerCase();
+    activeBackend = backend;
+
+    if (backend === "mock") {
+
+      notice.textContent =
+        "Demo mode: Mock inference is active. " +
+        "The fine-tuned Qwen LoRA model is not loaded in this deployment.";
+
+      notice.className = "notice mock";
+
+    } else if (backend === "hf") {
+
+      notice.textContent =
+        "Hugging Face inference backend: " +
+        (info.model_version || "Configured model");
+
+      notice.className = "notice real";
+
+    } else {
+
+      notice.textContent =
+        `Inference backend: ${backend}. Model: ${info.model_version || "Unknown"}`;
+
+      notice.className = "notice";
+
+    }
+
+  } catch (error) {
+
+    notice.textContent =
+      "Unable to retrieve inference backend information.";
+
+    notice.className = "notice";
+
+  }
+
+}
+
+
+/* Initialize dashboard */
+
+loadBackendInfo();
+
+</script>
+
+</body>
+</html>

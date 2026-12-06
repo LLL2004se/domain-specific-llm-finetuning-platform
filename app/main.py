@@ -1,4 +1,5 @@
 import time
+from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, HTTPException
 from app.config import MODEL_VERSION, INFERENCE_BACKEND, BASE_MODEL_ID
 from app.schemas import PredictRequest, PredictResponse, BatchPredictRequest
@@ -8,6 +9,15 @@ app = FastAPI(
     title="Domain-Specific LLM Fine-Tuning & Inference Platform",
     version="1.0.0",
     description="Technical support ticket triage with a replaceable model backend."
+)
+
+app.mount(
+    "/app",
+    StaticFiles(
+        directory="app/static",
+        html=True
+    ),
+    name="frontend"
 )
 
 @app.get("/")
